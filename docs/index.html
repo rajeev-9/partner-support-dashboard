@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner support dashboard</title>
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--ring:rgba(11,11,11,.1)}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--ring:rgba(255,255,255,.1)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:24px;line-height:1.25;margin:0 0 4px}h2{font-size:16px;margin:0 0 2px}
+p{margin:0}.sub{color:var(--ink2)}
+.bar{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin:20px 0 14px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 10px;margin-left:8px}
+a{color:var(--s1)}
+.card{background:var(--card);border:1px solid var(--ring);border-radius:10px;padding:16px;min-width:0}
+#finding{margin-bottom:14px;font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.tiles b{display:block;font-size:28px;font-weight:600;line-height:1.3}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:720px){.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:230px;margin-top:10px;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:minmax(96px,38%) 1fr;gap:10px;align-items:center;padding:5px 0;border-radius:4px}
+.track{display:flex;align-items:center;gap:8px;border-left:1px solid var(--axis)}
+.fill{height:16px;background:var(--s1);border-radius:0 4px 4px 0;flex:none}
+.track span{font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;white-space:pre-line;z-index:2}
+details{margin-top:10px}summary{cursor:pointer;color:var(--ink2)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}
+footer{margin-top:22px;color:var(--ink2)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Partner support dashboard</h1>
+<p class="sub">Support tickets from six factory partners, 1 June to 29 November 2026. The data is synthetic (made up).</p>
+<div class="bar">
+  <label>Region<select id="region"><option value="All">All regions</option><option>APAC</option><option>EMEA</option><option>AMER</option></select></label>
+  <a href="support_report.xlsx" download>Download the Excel report</a>
+</div>
+<p class="card" id="finding" aria-live="polite"></p>
+<div class="tiles" id="tiles"></div>
+<section class="card"><h2>Tickets opened each week</h2><p class="sub">Weeks start on Monday</p><div id="weekly"></div></section>
+<div class="two">
+  <section class="card"><h2>Why tickets are opened</h2><p class="sub">Number of tickets</p><div id="causes"></div></section>
+  <section class="card"><h2>Solved on time, by partner</h2><p class="sub">Share of closed tickets that met the target</p><div id="partners"></div></section>
+</div>
+<footer>Example targets: High 8 hours, Medium 24 hours, Low 72 hours. Calculated with SQL. <a href="https://github.com/rajeev-9/partner-support-dashboard">See the code</a></footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const DATA = {"All":{"summary":[{"tickets":1183,"still_open":2,"on_time_pct":78.3,"avg_hours":23.4}],"weekly":[{"week":"2026-06-01","opened":41,"closed":41,"waiting":0},{"week":"2026-06-08","opened":40,"closed":38,"waiting":2},{"week":"2026-06-15","opened":36,"closed":38,"waiting":0},{"week":"2026-06-22","opened":45,"closed":44,"waiting":1},{"week":"2026-06-29","opened":46,"closed":47,"waiting":0},{"week":"2026-07-06","opened":37,"closed":34,"waiting":3},{"week":"2026-07-13","opened":40,"closed":43,"waiting":0},{"week":"2026-07-20","opened":37,"closed":35,"waiting":2},{"week":"2026-07-27","opened":40,"closed":40,"waiting":2},{"week":"2026-08-03","opened":37,"closed":37,"waiting":2},{"week":"2026-08-10","opened":43,"closed":44,"waiting":1},{"week":"2026-08-17","opened":43,"closed":44,"waiting":0},{"week":"2026-08-24","opened":46,"closed":45,"waiting":1},{"week":"2026-08-31","opened":71,"closed":71,"waiting":1},{"week":"2026-09-07","opened":71,"closed":71,"waiting":1},{"week":"2026-09-14","opened":74,"closed":74,"waiting":1},{"week":"2026-09-21","opened":64,"closed":65,"waiting":0},{"week":"2026-09-28","opened":40,"closed":38,"waiting":2},{"week":"2026-10-05","opened":36,"closed":36,"waiting":2},{"week":"2026-10-12","opened":43,"closed":44,"waiting":1},{"week":"2026-10-19","opened":42,"closed":43,"waiting":0},{"week":"2026-10-26","opened":43,"closed":41,"waiting":2},{"week":"2026-11-02","opened":43,"closed":45,"waiting":0},{"week":"2026-11-09","opened":44,"closed":43,"waiting":1},{"week":"2026-11-16","opened":39,"closed":40,"waiting":0},{"week":"2026-11-23","opened":42,"closed":40,"waiting":2}],"causes":[{"cause":"Late data file","tickets":305,"share_pct":25.8},{"cause":"Wrong file format","tickets":237,"share_pct":20.0},{"cause":"Access request","tickets":189,"share_pct":16.0},{"cause":"Missing serial numbers","tickets":166,"share_pct":14.0},{"cause":"Expired certificate","tickets":159,"share_pct":13.4},{"cause":"Report question","tickets":127,"share_pct":10.7}],"partners":[{"partner":"Echo","tickets":283,"on_time_pct":65.7,"avg_hours":18.7},{"partner":"Cedar","tickets":187,"on_time_pct":80.2,"avg_hours":24.9},{"partner":"Atlas","tickets":187,"on_time_pct":81.2,"avg_hours":22.2},{"partner":"Delta","tickets":171,"on_time_pct":81.9,"avg_hours":29.1},{"partner":"Fjord","tickets":188,"on_time_pct":83.0,"avg_hours":25.4},{"partner":"Birch","tickets":167,"on_time_pct":85.5,"avg_hours":23.3}],"finding":[{"week":"2026-08-31","week_before":46,"opened":71,"partner":"Echo","cause":"Expired certificate","tickets_from_this":28}]},"APAC":{"summary":[{"tickets":541,"still_open":2,"on_time_pct":82.2,"avg_hours":23.5}],"weekly":[{"week":"2026-06-01","opened":21,"closed":21,"waiting":0},{"week":"2026-06-08","opened":17,"closed":17,"waiting":0},{"week":"2026-06-15","opened":19,"closed":19,"waiting":0},{"week":"2026-06-22","opened":22,"closed":22,"waiting":0},{"week":"2026-06-29","opened":17,"closed":17,"waiting":0},{"week":"2026-07-06","opened":20,"closed":19,"waiting":1},{"week":"2026-07-13","opened":23,"closed":24,"waiting":0},{"week":"2026-07-20","opened":21,"closed":20,"waiting":1},{"week":"2026-07-27","opened":20,"closed":20,"waiting":1},{"week":"2026-08-03","opened":21,"closed":21,"waiting":1},{"week":"2026-08-10","opened":16,"closed":17,"waiting":0},{"week":"2026-08-17","opened":28,"closed":28,"waiting":0},{"week":"2026-08-24","opened":20,"closed":20,"waiting":0},{"week":"2026-08-31","opened":23,"closed":23,"waiting":0},{"week":"2026-09-07","opened":25,"closed":25,"waiting":0},{"week":"2026-09-14","opened":21,"closed":21,"waiting":0},{"week":"2026-09-21","opened":24,"closed":24,"waiting":0},{"week":"2026-09-28","opened":19,"closed":18,"waiting":1},{"week":"2026-10-05","opened":17,"closed":17,"waiting":1},{"week":"2026-10-12","opened":23,"closed":24,"waiting":0},{"week":"2026-10-19","opened":20,"closed":20,"waiting":0},{"week":"2026-10-26","opened":21,"closed":21,"waiting":0},{"week":"2026-11-02","opened":24,"closed":24,"waiting":0},{"week":"2026-11-09","opened":18,"closed":18,"waiting":0},{"week":"2026-11-16","opened":21,"closed":21,"waiting":0},{"week":"2026-11-23","opened":20,"closed":18,"waiting":2}],"causes":[{"cause":"Late data file","tickets":150,"share_pct":27.7},{"cause":"Wrong file format","tickets":112,"share_pct":20.7},{"cause":"Access request","tickets":98,"share_pct":18.1},{"cause":"Missing serial numbers","tickets":86,"share_pct":15.9},{"cause":"Report question","tickets":69,"share_pct":12.8},{"cause":"Expired certificate","tickets":26,"share_pct":4.8}],"partners":[{"partner":"Cedar","tickets":187,"on_time_pct":80.2,"avg_hours":24.9},{"partner":"Atlas","tickets":187,"on_time_pct":81.2,"avg_hours":22.2},{"partner":"Birch","tickets":167,"on_time_pct":85.5,"avg_hours":23.3}],"finding":[{"week":"2026-08-17","week_before":16,"opened":28,"partner":"Birch","cause":"Late data file","tickets_from_this":4}]},"EMEA":{"summary":[{"tickets":454,"still_open":0,"on_time_pct":71.8,"avg_hours":22.6}],"weekly":[{"week":"2026-06-01","opened":13,"closed":13,"waiting":0},{"week":"2026-06-08","opened":19,"closed":17,"waiting":2},{"week":"2026-06-15","opened":12,"closed":14,"waiting":0},{"week":"2026-06-22","opened":13,"closed":13,"waiting":0},{"week":"2026-06-29","opened":19,"closed":19,"waiting":0},{"week":"2026-07-06","opened":14,"closed":12,"waiting":2},{"week":"2026-07-13","opened":12,"closed":14,"waiting":0},{"week":"2026-07-20","opened":11,"closed":10,"waiting":1},{"week":"2026-07-27","opened":11,"closed":12,"waiting":0},{"week":"2026-08-03","opened":11,"closed":10,"waiting":1},{"week":"2026-08-10","opened":19,"closed":19,"waiting":1},{"week":"2026-08-17","opened":9,"closed":10,"waiting":0},{"week":"2026-08-24","opened":17,"closed":16,"waiting":1},{"week":"2026-08-31","opened":42,"closed":42,"waiting":1},{"week":"2026-09-07","opened":39,"closed":39,"waiting":1},{"week":"2026-09-14","opened":41,"closed":42,"waiting":0},{"week":"2026-09-21","opened":32,"closed":32,"waiting":0},{"week":"2026-09-28","opened":11,"closed":11,"waiting":0},{"week":"2026-10-05","opened":12,"closed":11,"waiting":1},{"week":"2026-10-12","opened":10,"closed":10,"waiting":1},{"week":"2026-10-19","opened":17,"closed":18,"waiting":0},{"week":"2026-10-26","opened":12,"closed":12,"waiting":0},{"week":"2026-11-02","opened":14,"closed":14,"waiting":0},{"week":"2026-11-09","opened":16,"closed":16,"waiting":0},{"week":"2026-11-16","opened":14,"closed":14,"waiting":0},{"week":"2026-11-23","opened":14,"closed":14,"waiting":0}],"causes":[{"cause":"Expired certificate","tickets":123,"share_pct":27.1},{"cause":"Late data file","tickets":110,"share_pct":24.2},{"cause":"Wrong file format","tickets":75,"share_pct":16.5},{"cause":"Access request","tickets":63,"share_pct":13.9},{"cause":"Missing serial numbers","tickets":47,"share_pct":10.4},{"cause":"Report question","tickets":36,"share_pct":7.9}],"partners":[{"partner":"Echo","tickets":283,"on_time_pct":65.7,"avg_hours":18.7},{"partner":"Delta","tickets":171,"on_time_pct":81.9,"avg_hours":29.1}],"finding":[{"week":"2026-08-31","week_before":17,"opened":42,"partner":"Echo","cause":"Expired certificate","tickets_from_this":28}]},"AMER":{"summary":[{"tickets":188,"still_open":0,"on_time_pct":83.0,"avg_hours":25.4}],"weekly":[{"week":"2026-06-01","opened":7,"closed":7,"waiting":0},{"week":"2026-06-08","opened":4,"closed":4,"waiting":0},{"week":"2026-06-15","opened":5,"closed":5,"waiting":0},{"week":"2026-06-22","opened":10,"closed":9,"waiting":1},{"week":"2026-06-29","opened":10,"closed":11,"waiting":0},{"week":"2026-07-06","opened":3,"closed":3,"waiting":0},{"week":"2026-07-13","opened":5,"closed":5,"waiting":0},{"week":"2026-07-20","opened":5,"closed":5,"waiting":0},{"week":"2026-07-27","opened":9,"closed":8,"waiting":1},{"week":"2026-08-03","opened":5,"closed":6,"waiting":0},{"week":"2026-08-10","opened":8,"closed":8,"waiting":0},{"week":"2026-08-17","opened":6,"closed":6,"waiting":0},{"week":"2026-08-24","opened":9,"closed":9,"waiting":0},{"week":"2026-08-31","opened":6,"closed":6,"waiting":0},{"week":"2026-09-07","opened":7,"closed":7,"waiting":0},{"week":"2026-09-14","opened":12,"closed":11,"waiting":1},{"week":"2026-09-21","opened":8,"closed":9,"waiting":0},{"week":"2026-09-28","opened":10,"closed":9,"waiting":1},{"week":"2026-10-05","opened":7,"closed":8,"waiting":0},{"week":"2026-10-12","opened":10,"closed":10,"waiting":0},{"week":"2026-10-19","opened":5,"closed":5,"waiting":0},{"week":"2026-10-26","opened":10,"closed":8,"waiting":2},{"week":"2026-11-02","opened":5,"closed":7,"waiting":0},{"week":"2026-11-09","opened":10,"closed":9,"waiting":1},{"week":"2026-11-16","opened":4,"closed":5,"waiting":0},{"week":"2026-11-23","opened":8,"closed":8,"waiting":0}],"causes":[{"cause":"Wrong file format","tickets":50,"share_pct":26.6},{"cause":"Late data file","tickets":45,"share_pct":23.9},{"cause":"Missing serial numbers","tickets":33,"share_pct":17.6},{"cause":"Access request","tickets":28,"share_pct":14.9},{"cause":"Report question","tickets":22,"share_pct":11.7},{"cause":"Expired certificate","tickets":10,"share_pct":5.3}],"partners":[{"partner":"Fjord","tickets":188,"on_time_pct":83.0,"avg_hours":25.4}],"finding":[{"week":"2026-06-22","week_before":5,"opened":10,"partner":"Fjord","cause":"Late data file","tickets_from_this":3}]}};
+const $ = id => document.getElementById(id), tip = $("tip");
+const day = s => new Date(s + "T00:00").toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+const num = n => n.toLocaleString("en-US");
+function showTip(text, x, y) {
+  tip.textContent = text; tip.style.display = "block";
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + "px";
+}
+const hideTip = () => tip.style.display = "none";
+function table(headers, rows) {
+  return `<details><summary>Show as table</summary><div class="scroll"><table><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+}
+function bars(id, rows, name, value, max, label, tipText, tableHtml) {
+  $(id).innerHTML = `<div style="margin-top:10px">${rows.map((r, i) =>
+    `<div class="row" tabindex="0" data-i="${i}"><span>${r[name]}</span><div class="track"><div class="fill" style="width:${78 * r[value] / max}%"></div><span>${label(r)}</span></div></div>`).join("")}</div>${tableHtml}`;
+  $(id).querySelectorAll(".row").forEach(el => {
+    const text = tipText(rows[el.dataset.i]);
+    el.onpointermove = e => showTip(text, e.clientX, e.clientY);
+    el.onfocus = () => { const b = el.getBoundingClientRect(); showTip(text, b.left + b.width / 2, b.top); };
+    el.onpointerleave = el.onblur = hideTip;
+  });
+}
+function line(rows) {
+  const box = $("weekly"), W = Math.max(280, box.clientWidth), H = 230, L = 34, R = 34, T = 14, B = 26;
+  const top = Math.max(20, Math.ceil(Math.max(...rows.map(r => r.opened)) / 20) * 20);
+  const x = i => L + i * (W - L - R) / (rows.length - 1), y = v => H - B - v * (H - T - B) / top;
+  const ticks = [0, top / 2, top], step = W < 520 ? 8 : 4;
+  const peak = rows.reduce((a, r, i) => r.opened > rows[a].opened ? i : a, 0), end = rows.length - 1;
+  const dot = i => `<circle cx="${x(i)}" cy="${y(rows[i].opened)}" r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of tickets opened each week. The table below has every value.">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(${t ? "--grid" : "--axis"})"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("")}
+    ${rows.map((r, i) => i % step ? "" : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${day(r.week)}</text>`).join("")}
+    <polyline points="${rows.map((r, i) => x(i) + "," + y(r.opened)).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dot(peak)}<text x="${x(peak)}" y="${y(rows[peak].opened) - 9}" text-anchor="middle" style="fill:var(--ink)">${rows[peak].opened}</text>
+    ${peak === end ? "" : dot(end) + `<text x="${x(end) + 8}" y="${y(rows[end].opened) + 4}" style="fill:var(--ink)">${rows[end].opened}</text>`}
+    <g id="cross" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--axis)"/><circle r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/></g></svg>` +
+    table(["Week of", "Opened", "Closed", "Waiting"], rows.map(r => [day(r.week), r.opened, r.closed, r.waiting]));
+  const svg = box.querySelector("svg"), cross = $("cross");
+  svg.onpointermove = e => {
+    const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(end, Math.round(((e.clientX - b.left) * W / b.width - L) / (W - L - R) * end))), r = rows[i];
+    cross.setAttribute("visibility", "visible");
+    cross.children[0].setAttribute("x1", x(i)); cross.children[0].setAttribute("x2", x(i));
+    cross.children[1].setAttribute("cx", x(i)); cross.children[1].setAttribute("cy", y(r.opened));
+    showTip(`Week of ${day(r.week)}\n${r.opened} opened, ${r.closed} closed\n${r.waiting} waiting at the end`, e.clientX, e.clientY);
+  };
+  svg.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); hideTip(); };
+}
+function render() {
+  const d = DATA[$("region").value], s = d.summary[0], f = d.finding[0];
+  $("finding").textContent = `Biggest weekly jump: from ${f.week_before} to ${f.opened} tickets in the week of ${day(f.week)}. ` + (f.tickets_from_this > (f.opened - f.week_before) / 2
+    ? `The largest group, ${f.tickets_from_this} tickets, was "${f.cause}" at ${f.partner}.` : "No single cause explains most of it.");
+  $("tiles").innerHTML = [["Tickets", num(s.tickets)], ["Solved on time", s.on_time_pct.toFixed(1) + "%"], ["Average time to solve", s.avg_hours.toFixed(1) + " h"], ["Still open", s.still_open]]
+    .map(([k, v]) => `<div class="card"><span class="sub">${k}</span><b>${v}</b></div>`).join("");
+  line(d.weekly);
+  bars("causes", d.causes, "cause", "tickets", Math.max(...d.causes.map(c => c.tickets)), r => num(r.tickets), r => `${r.cause}\n${r.tickets} tickets, ${r.share_pct}% of all`,
+    table(["Cause", "Tickets", "Share"], d.causes.map(r => [r.cause, r.tickets, r.share_pct + "%"])));
+  bars("partners", d.partners, "partner", "on_time_pct", 100, r => r.on_time_pct.toFixed(1) + "%", r => `${r.partner}\n${r.on_time_pct}% on time\n${r.tickets} tickets, ${r.avg_hours} hours on average`,
+    table(["Partner", "Tickets", "On time", "Average hours"], d.partners.map(r => [r.partner, r.tickets, r.on_time_pct + "%", r.avg_hours])));
+}
+$("region").onchange = render;
+let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(render, 150); });
+render();
+</script>
+</body>
+</html>
